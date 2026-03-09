@@ -40,7 +40,14 @@
       opacity: 0.85;
     }
 
-    video { display: none; }
+    /* Keep the video element present (some browsers stop capturing if it's fully hidden) */
+    video {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
     canvas { width: 100%; height: 100%; transform: scaleX(-1); position: absolute; z-index: 1; }
   </style>
 </head>
@@ -52,6 +59,10 @@
   <canvas id="c"></canvas>
   <script>
     var vid = document.getElementById('vid');
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('autoplay', '');
+    vid.setAttribute('muted', '');
+
     var c = document.getElementById('c');
     var ctx = c.getContext('2d');
     var arr = [];
@@ -81,23 +92,37 @@
       }
     }
 
-    window.onkeydown = function(e) {
-      if (e.key == 'Shift') shift = true;
-      if (e.code == 'Space') {
+    // Ensure keyboard events are captured even when the page is not focused.
+    document.body.tabIndex = 0;
+    document.body.focus();
+
+    window.addEventListener('keydown', function(e) {
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'Shift') {
+        shift = true;
+      }
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
         arr = [];
         spawnSplash();
       }
-    }
-    
-    window.onkeyup = function(e) {
-      if (e.key == 'Shift') shift = false;
-    }
+    });
 
+    window.addEventListener('keyup', function(e) {
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'Shift') {
+        shift = false;
+      }
+    });
     function run(res) {
       c.width = window.innerWidth;
       c.height = window.innerHeight;
+
+      // Slightly brighten/contrast the camera feed for better visibility
+      ctx.filter = 'brightness(1.1) contrast(1.1)';
       ctx.drawImage(res.image, 0, 0, c.width, c.height);
-      ctx.fillStyle = 'rgba(10, 6, 2, 0.85)';
+      ctx.filter = 'none';
+
+      // Slight dark overlay to keep drawing visible, but not too grey
+      ctx.fillStyle = 'rgba(10, 6, 2, 0.25)';
       ctx.fillRect(0, 0, c.width, c.height);
 
       // Use a shifting hue to simulate Holi color paint
